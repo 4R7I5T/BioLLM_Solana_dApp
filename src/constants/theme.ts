@@ -63,16 +63,8 @@ export const borderRadius = {
 } as const;
 
 export const typography = {
-  fontFamily: Platform.select({
-    ios: 'JetBrainsMono-Regular',
-    android: 'JetBrainsMono-Regular',
-    default: 'monospace',
-  }),
-  fontFamilyBold: Platform.select({
-    ios: 'JetBrainsMono-Bold',
-    android: 'JetBrainsMono-Bold',
-    default: 'monospace',
-  }),
+  fontFamily: 'SpaceGrotesk-Medium',
+  fontFamilyBold: 'SpaceGrotesk-Bold',
   sizes: {
     xs: 10,
     sm: 12,

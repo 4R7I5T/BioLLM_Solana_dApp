@@ -56,8 +56,11 @@ export interface WalletState {
   address: string | null;
   balanceUsd: number;
   balanceSol: number;
+  balanceUsdc: number;
+  balanceBiollm: number;
   connected: boolean;
-  provider: 'phantom' | 'solflare' | null;
+  provider: 'embedded' | null;
+  hasWallet: boolean;
 }
 
 export interface CultureStatus {

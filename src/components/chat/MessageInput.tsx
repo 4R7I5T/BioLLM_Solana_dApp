@@ -1,6 +1,7 @@
 import React, { useState, useCallback } from 'react';
-import { View, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, spacing, borderRadius, typography } from '../../constants/theme';
 import { MAX_MESSAGE_LENGTH } from '../../constants/api';
 
@@ -13,6 +14,7 @@ interface Props {
 
 export function MessageInput({ onSend, disabled, loading, placeholder }: Props) {
   const [text, setText] = useState('');
+  const insets = useSafeAreaInsets();
 
   const handleSend = useCallback(() => {
     const trimmed = text.trim();
@@ -22,7 +24,7 @@ export function MessageInput({ onSend, disabled, loading, placeholder }: Props) 
   }, [text, disabled, loading, onSend]);
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { paddingBottom: Math.max(spacing.sm, insets.bottom + 4) }]}>
       <TextInput
         style={styles.input}
         value={text}
@@ -56,10 +58,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-end',
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+    paddingTop: spacing.sm,
     backgroundColor: colors.bg,
-    borderTopWidth: 1,
-    borderTopColor: colors.surfaceElevated,
     gap: spacing.sm,
   },
   input: {

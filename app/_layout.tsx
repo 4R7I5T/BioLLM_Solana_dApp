@@ -4,26 +4,48 @@ import { StatusBar } from 'expo-status-bar';
 import { View, StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { useFonts } from 'expo-font';
+import * as SplashScreen from 'expo-splash-screen';
 import { colors } from '../src/constants/theme';
 import { useSolanaWallet } from '../src/hooks/useSolanaWallet';
 import { useSettingsStore } from '../src/store/settingsStore';
+import { useWalletStore } from '../src/store/walletStore';
 import { secureStorage } from '../src/services/secureStorage';
+
+SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const { restoreConnection } = useSolanaWallet();
   const settings = useSettingsStore();
+  const walletStore = useWalletStore();
+
+  const [fontsLoaded] = useFonts({
+    'SpaceGrotesk-Bold': require('../assets/fonts/SpaceGrotesk-Bold.ttf'),
+    'SpaceGrotesk-Medium': require('../assets/fonts/SpaceGrotesk-Medium.ttf'),
+  });
 
   useEffect(() => {
-    // Restore wallet and settings on app launch
+    if (fontsLoaded) {
+      SplashScreen.hideAsync();
+    }
+  }, [fontsLoaded]);
+
+  useEffect(() => {
     const init = async () => {
       await restoreConnection();
       const onboarded = await secureStorage.getOnboardingComplete();
       settings.setOnboardingComplete(onboarded);
       const currency = await secureStorage.getDefaultCurrency();
       if (currency) settings.setDefaultCurrency(currency);
+      const freeMessages = await secureStorage.getFreeMessages();
+      walletStore.setFreeMessages(freeMessages);
+      const autoPay = await secureStorage.getAutoPay();
+      walletStore.setAutoPay(autoPay);
     };
     init();
   }, []);
+
+  if (!fontsLoaded) return null;
 
   return (
     <GestureHandlerRootView style={styles.root}>
@@ -44,8 +66,9 @@ export default function RootLayout() {
                 headerShown: true,
                 headerStyle: { backgroundColor: colors.bg },
                 headerTintColor: colors.text,
-                headerTitleStyle: { fontFamily: 'monospace', fontSize: 16 },
+                headerTitleStyle: { fontFamily: 'SpaceGrotesk-Medium', fontSize: 16 },
                 title: 'Chat',
+                contentStyle: { backgroundColor: colors.bg },
               }}
             />
             <Stack.Screen
@@ -56,6 +79,36 @@ export default function RootLayout() {
                 headerStyle: { backgroundColor: colors.surface },
                 headerTintColor: colors.text,
                 title: 'Buy Credits',
+              }}
+            />
+            <Stack.Screen
+              name="wallet/create"
+              options={{
+                headerShown: true,
+                headerStyle: { backgroundColor: colors.bg },
+                headerTintColor: colors.text,
+                headerTitleStyle: { fontFamily: 'SpaceGrotesk-Medium', fontSize: 16 },
+                title: 'Create Wallet',
+              }}
+            />
+            <Stack.Screen
+              name="wallet/confirm"
+              options={{
+                headerShown: true,
+                headerStyle: { backgroundColor: colors.bg },
+                headerTintColor: colors.text,
+                headerTitleStyle: { fontFamily: 'SpaceGrotesk-Medium', fontSize: 16 },
+                title: 'Confirm Backup',
+              }}
+            />
+            <Stack.Screen
+              name="wallet/import"
+              options={{
+                headerShown: true,
+                headerStyle: { backgroundColor: colors.bg },
+                headerTintColor: colors.text,
+                headerTitleStyle: { fontFamily: 'SpaceGrotesk-Medium', fontSize: 16 },
+                title: 'Import Wallet',
               }}
             />
             <Stack.Screen

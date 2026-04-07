@@ -1,4 +1,4 @@
-import { ENDPOINTS, SSE_TIMEOUT_MS } from '../constants/api';
+import { ENDPOINTS, SSE_TIMEOUT_MS, LLM_BASE_URL, LLM_API_KEY } from '../constants/api';
 
 const MOBILE_HEADERS = {
   'Content-Type': 'application/json',
@@ -37,34 +37,23 @@ class ApiService {
   }
 
   async sendChatMessage(params: {
-    wallet: string;
-    message: string;
-    txSignature?: string;
-    invoiceId?: string;
-    currency?: string;
-    payAmount?: number;
-    sessionId?: string;
+    messages: Array<{ role: string; content: string }>;
     stream?: boolean;
   }) {
-    const body: Record<string, unknown> = {
-      wallet: params.wallet,
-      message: params.message,
-      stream: params.stream ?? true,
-    };
-    if (params.txSignature) body.tx_signature = params.txSignature;
-    if (params.invoiceId) body.invoice_id = params.invoiceId;
-    if (params.currency) body.currency = params.currency;
-    if (params.payAmount) body.pay_amount = params.payAmount;
-    if (params.sessionId) body.session_id = params.sessionId;
-
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), SSE_TIMEOUT_MS);
 
     try {
-      const res = await fetch(ENDPOINTS.chatWallet, {
+      const res = await fetch(`${LLM_BASE_URL}/v1/chat/completions`, {
         method: 'POST',
-        headers: this.getHeaders(),
-        body: JSON.stringify(body),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${LLM_API_KEY}`,
+        },
+        body: JSON.stringify({
+          messages: params.messages,
+          stream: params.stream ?? true,
+        }),
         signal: controller.signal,
       });
       clearTimeout(timeout);
@@ -84,7 +73,7 @@ class ApiService {
   }
 
   async getConversation(conversationId: string, wallet: string) {
-    const params = new URLSearchParams({ id: conversationId, wallet });
+    const params = new URLSearchParams({ conv_id: conversationId, wallet });
     const res = await fetch(`${ENDPOINTS.chatsConversation}?${params}`, {
       headers: this.getHeaders(),
     });
@@ -118,7 +107,7 @@ class ApiService {
     const res = await fetch(ENDPOINTS.chatsDelete, {
       method: 'POST',
       headers: this.getHeaders(),
-      body: JSON.stringify({ id: conversationId, wallet }),
+      body: JSON.stringify({ conv_id: conversationId, wallet }),
     });
     if (!res.ok) throw new Error(`Delete failed: ${res.status}`);
     return res.json();
@@ -128,7 +117,7 @@ class ApiService {
     const res = await fetch(ENDPOINTS.chatsRename, {
       method: 'POST',
       headers: this.getHeaders(),
-      body: JSON.stringify({ id: conversationId, wallet, title }),
+      body: JSON.stringify({ conv_id: conversationId, wallet, title }),
     });
     if (!res.ok) throw new Error(`Rename failed: ${res.status}`);
     return res.json();

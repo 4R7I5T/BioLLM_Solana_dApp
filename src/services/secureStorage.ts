@@ -3,6 +3,7 @@ import * as SecureStore from 'expo-secure-store';
 const KEYS = {
   WALLET_ADDRESS: 'biollm_wallet_address',
   WALLET_PROVIDER: 'biollm_wallet_provider',
+  HAS_MNEMONIC: 'biollm_has_mnemonic',
   SESSION_ID: 'biollm_session_id',
   PUSH_TOKEN: 'biollm_push_token',
   BIOMETRIC_ENABLED: 'biollm_biometric_enabled',
@@ -63,6 +64,38 @@ export const secureStorage = {
     await SecureStore.setItemAsync(KEYS.DEFAULT_CURRENCY, currency);
   },
 
+  // Mnemonic presence flag (no biometric — just tracks if a wallet exists)
+  async getHasMnemonic(): Promise<boolean> {
+    const val = await SecureStore.getItemAsync(KEYS.HAS_MNEMONIC);
+    return val === 'true';
+  },
+  async setHasMnemonic(has: boolean): Promise<void> {
+    if (has) {
+      await SecureStore.setItemAsync(KEYS.HAS_MNEMONIC, 'true');
+    } else {
+      await SecureStore.deleteItemAsync(KEYS.HAS_MNEMONIC);
+    }
+  },
+
+  // Auto-pay
+  async getAutoPay(): Promise<boolean> {
+    const val = await SecureStore.getItemAsync('biollm_auto_pay');
+    return val === 'true';
+  },
+  async setAutoPay(on: boolean): Promise<void> {
+    await SecureStore.setItemAsync('biollm_auto_pay', String(on));
+  },
+
+  // Free messages
+  async getFreeMessages(): Promise<number> {
+    const val = await SecureStore.getItemAsync('biollm_free_messages');
+    if (val === null) return 5; // default 5 free
+    return parseInt(val, 10);
+  },
+  async setFreeMessages(count: number): Promise<void> {
+    await SecureStore.setItemAsync('biollm_free_messages', String(count));
+  },
+
   // Onboarding
   async getOnboardingComplete(): Promise<boolean> {
     const val = await SecureStore.getItemAsync(KEYS.ONBOARDING_COMPLETE);
@@ -74,8 +107,9 @@ export const secureStorage = {
 
   // Clear all
   async clearAll(): Promise<void> {
-    await Promise.all(
-      Object.values(KEYS).map((key) => SecureStore.deleteItemAsync(key)),
-    );
+    await Promise.all([
+      ...Object.values(KEYS).map((key) => SecureStore.deleteItemAsync(key)),
+      SecureStore.deleteItemAsync('biollm_wallet_mnemonic'),
+    ]);
   },
 };

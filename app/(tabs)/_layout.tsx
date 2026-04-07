@@ -15,8 +15,8 @@ export default function TabLayout() {
           backgroundColor: colors.surface,
           borderTopColor: colors.surfaceElevated,
           borderTopWidth: 1,
-          height: Platform.select({ ios: 85, default: 65 }),
-          paddingBottom: Platform.select({ ios: 25, default: 8 }),
+          height: Platform.select({ ios: 85, default: 90 }),
+          paddingBottom: Platform.select({ ios: 25, default: 28 }),
           paddingTop: 8,
         },
         tabBarLabelStyle: {
@@ -31,15 +31,6 @@ export default function TabLayout() {
           title: 'Chat',
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="chatbubble-outline" size={size} color={color} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="culture"
-        options={{
-          title: 'Culture',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="pulse-outline" size={size} color={color} />
           ),
         }}
       />

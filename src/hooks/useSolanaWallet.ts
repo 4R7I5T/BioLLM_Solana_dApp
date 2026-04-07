@@ -1,150 +1,157 @@
 import { useCallback } from 'react';
-import { Linking, Platform } from 'react-native';
 import { useWalletStore } from '../store/walletStore';
 import { secureStorage } from '../services/secureStorage';
 import { api } from '../services/api';
-import { buildPaymentTransaction, sendAndConfirmTransaction, getSolBalance, formatAddress } from '../services/solana';
+import {
+  buildPaymentTransaction,
+  sendAndConfirmTransaction,
+  getSolBalance,
+  getTokenBalance,
+  formatAddress,
+} from '../services/solana';
+import {
+  generateMnemonic,
+  validateMnemonic,
+  getPublicKeyFromMnemonic,
+  storeMnemonic,
+  retrieveMnemonic,
+  deleteMnemonic,
+  signTransaction,
+} from '../services/walletKeyService';
+import { USDC_MINT, BIOLLM_MINT } from '../constants/solana';
 import type { Currency } from '../constants/solana';
-import type { PaymentParams } from '../constants/types';
 
 export function useSolanaWallet() {
   const store = useWalletStore();
 
-  const connectPhantom = useCallback(async () => {
-    store.setLoading(true);
-    try {
-      // Deep link to Phantom for wallet connect
-      const url = `https://phantom.app/ul/v1/connect?app_url=${encodeURIComponent('https://biollm.com')}&redirect_link=${encodeURIComponent('biollm://wallet-connect')}`;
-      const canOpen = await Linking.canOpenURL(url);
-      if (canOpen) {
-        await Linking.openURL(url);
-      } else {
-        // Phantom not installed - open store
-        const storeUrl = Platform.select({
-          ios: 'https://apps.apple.com/app/phantom-solana-wallet/id1598432977',
-          android: 'https://play.google.com/store/apps/details?id=app.phantom',
-          default: 'https://phantom.app',
-        });
-        if (storeUrl) await Linking.openURL(storeUrl);
-      }
-    } catch (err) {
-      console.error('Phantom connect error:', err);
-    } finally {
-      store.setLoading(false);
-    }
+  const fetchBalances = useCallback(async (address: string) => {
+    const [solBalance, usdcBalance, biollmBalance, walletData] = await Promise.all([
+      getSolBalance(address).catch(() => 0),
+      getTokenBalance(address, USDC_MINT).catch(() => 0),
+      getTokenBalance(address, BIOLLM_MINT).catch(() => 0),
+      api.getWalletBalance(address).catch(() => ({ balance_usd: 0 })),
+    ]);
+    store.setBalanceSol(solBalance);
+    store.setBalanceUsdc(usdcBalance);
+    store.setBalanceBiollm(biollmBalance);
+    store.setBalanceUsd(walletData.balance_usd ?? 0);
   }, []);
 
-  const connectSolflare = useCallback(async () => {
+  const createWallet = useCallback(async (mnemonic: string) => {
     store.setLoading(true);
     try {
-      const url = `https://solflare.com/ul/v1/connect?app_url=${encodeURIComponent('https://biollm.com')}&redirect_link=${encodeURIComponent('biollm://wallet-connect')}`;
-      const canOpen = await Linking.canOpenURL(url);
-      if (canOpen) {
-        await Linking.openURL(url);
-      } else {
-        const storeUrl = Platform.select({
-          ios: 'https://apps.apple.com/app/solflare-solana-wallet/id1580902717',
-          android: 'https://play.google.com/store/apps/details?id=com.solflare.mobile',
-          default: 'https://solflare.com',
-        });
-        if (storeUrl) await Linking.openURL(storeUrl);
-      }
-    } catch (err) {
-      console.error('Solflare connect error:', err);
-    } finally {
-      store.setLoading(false);
-    }
-  }, []);
-
-  const handleWalletConnect = useCallback(
-    async (address: string, provider: 'phantom' | 'solflare') => {
-      store.connect(address, provider);
+      const address = getPublicKeyFromMnemonic(mnemonic);
+      await storeMnemonic(mnemonic);
       await secureStorage.setWalletAddress(address);
-      await secureStorage.setWalletProvider(provider);
+      await secureStorage.setHasMnemonic(true);
+      store.setHasWallet(true);
+      store.connect(address);
+      await fetchBalances(address);
+    } finally {
+      store.setLoading(false);
+    }
+  }, [fetchBalances]);
 
-      // Fetch balances
-      try {
-        const [solBalance, walletData] = await Promise.all([
-          getSolBalance(address),
-          api.getWalletBalance(address).catch(() => ({ balance_usd: 0 })),
-        ]);
-        store.setBalanceSol(solBalance);
-        store.setBalanceUsd(walletData.balance_usd ?? 0);
-      } catch (err) {
-        console.error('Balance fetch error:', err);
-      }
-    },
-    [],
-  );
+  const importWallet = useCallback(async (mnemonic: string) => {
+    if (!validateMnemonic(mnemonic)) {
+      throw new Error('Invalid seed phrase');
+    }
+    await createWallet(mnemonic);
+  }, [createWallet]);
 
   const disconnect = useCallback(async () => {
     store.disconnect();
     await secureStorage.clearWalletAddress();
   }, []);
 
+  const deleteWallet = useCallback(async () => {
+    store.disconnect();
+    store.setHasWallet(false);
+    await Promise.all([
+      secureStorage.clearWalletAddress(),
+      secureStorage.setHasMnemonic(false),
+      deleteMnemonic(),
+    ]);
+  }, []);
+
   const restoreConnection = useCallback(async () => {
-    const address = await secureStorage.getWalletAddress();
-    const provider = await secureStorage.getWalletProvider();
-    if (address && provider) {
-      await handleWalletConnect(address, provider as 'phantom' | 'solflare');
+    const [address, hasMnemonic] = await Promise.all([
+      secureStorage.getWalletAddress(),
+      secureStorage.getHasMnemonic(),
+    ]);
+    store.setHasWallet(hasMnemonic);
+    if (address && hasMnemonic) {
+      store.connect(address);
+      await fetchBalances(address);
     }
-  }, [handleWalletConnect]);
+  }, [fetchBalances]);
 
   const refreshBalance = useCallback(async () => {
     if (!store.address) return;
-    try {
-      const [solBalance, walletData] = await Promise.all([
-        getSolBalance(store.address),
-        api.getWalletBalance(store.address).catch(() => ({ balance_usd: 0 })),
-      ]);
-      store.setBalanceSol(solBalance);
-      store.setBalanceUsd(walletData.balance_usd ?? 0);
-    } catch (err) {
-      console.error('Balance refresh error:', err);
-    }
-  }, [store.address]);
+    await fetchBalances(store.address);
+  }, [store.address, fetchBalances]);
 
   const buildAndSignPayment = useCallback(
-    async (currency: Currency): Promise<{ txSignature: string; invoiceId: string; amount: number } | null> => {
+    async (currency: Currency): Promise<{ txSignature: string; invoiceId: string; amount: number }> => {
       if (!store.address) throw new Error('Wallet not connected');
 
-      // Get payment params from server
-      const params: PaymentParams = await api.buildPayment(store.address, currency);
+      // Check balance before building tx
+      if (currency === 'SOL') {
+        const bal = await getSolBalance(store.address);
+        if (bal < 0.00002) throw new Error('Insufficient SOL balance. Send SOL to your wallet to continue.');
+      } else if (currency === 'USDC') {
+        const bal = await getTokenBalance(store.address, USDC_MINT);
+        if (bal < 0.001) throw new Error('Insufficient USDC balance. Send USDC to your wallet to continue.');
+      } else if (currency === 'BIOLLM') {
+        const bal = await getTokenBalance(store.address, BIOLLM_MINT);
+        if (bal < 1) throw new Error('Insufficient $BioLLM balance. Send $BioLLM to your wallet to continue.');
+      } else {
+        throw new Error('USD credits do not require on-chain payment');
+      }
 
-      // Build the transaction
+      const invoiceId = `biollm_${Date.now()}`;
+      let amount: number;
+      if (currency === 'SOL') {
+        amount = 12000; // lamports (~$0.001 at ~$80/SOL)
+      } else if (currency === 'USDC') {
+        amount = 1000; // 0.001 USDC (6 decimals)
+      } else {
+        amount = 1000000; // 1 BIOLLM (6 decimals)
+      }
+
+      const params = { invoiceId, amount, currency, treasury: '', surge_multiplier: 1, requests_per_minute: 0 };
       const tx = await buildPaymentTransaction(store.address, params, currency);
 
-      // Deep link to wallet for signing
-      const serializedTx = tx.serialize({
-        requireAllSignatures: false,
-        verifySignatures: false,
-      });
-      const encodedTx = Buffer.from(serializedTx).toString('base64');
+      const mnemonic = await retrieveMnemonic();
+      if (!mnemonic) throw new Error('Wallet data unavailable. Please re-import your seed phrase.');
 
-      const walletUrl = store.provider === 'phantom'
-        ? `https://phantom.app/ul/v1/signAndSendTransaction?transaction=${encodeURIComponent(encodedTx)}&redirect_link=${encodeURIComponent('biollm://payment-complete')}`
-        : `https://solflare.com/ul/v1/signAndSendTransaction?transaction=${encodeURIComponent(encodedTx)}&redirect_link=${encodeURIComponent('biollm://payment-complete')}`;
+      const signedTx = signTransaction(tx, mnemonic);
+      const txSignature = await sendAndConfirmTransaction(signedTx);
 
-      await Linking.openURL(walletUrl);
-
-      return {
-        txSignature: '', // Will be filled by deep link callback
-        invoiceId: params.invoiceId,
-        amount: params.amount,
-      };
+      return { txSignature, invoiceId, amount };
     },
-    [store.address, store.provider],
+    [store.address],
   );
+
+  const exportSeedPhrase = useCallback(async (): Promise<string> => {
+    const mnemonic = await retrieveMnemonic();
+    if (!mnemonic) throw new Error('Wallet data unavailable. Please re-import your seed phrase.');
+    return mnemonic;
+  }, []);
 
   return {
     ...store,
-    connectPhantom,
-    connectSolflare,
-    handleWalletConnect,
+    generateMnemonic,
+    validateMnemonic,
+    getPublicKeyFromMnemonic,
+    createWallet,
+    importWallet,
     disconnect,
+    deleteWallet,
     restoreConnection,
     refreshBalance,
     buildAndSignPayment,
+    exportSeedPhrase,
     formatAddress,
   };
 }

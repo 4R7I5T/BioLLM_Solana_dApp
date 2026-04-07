@@ -2,7 +2,8 @@ import { useCallback, useRef } from 'react';
 import { useChatStore } from '../store/chatStore';
 import { useWalletStore } from '../store/walletStore';
 import { api } from '../services/api';
-import { createChatStream } from '../services/sse';
+import { buildPaymentTransaction, sendAndConfirmTransaction } from '../services/solana';
+import { retrieveMnemonic, signTransaction } from '../services/walletKeyService';
 import type { ChatMessage, NeuralData } from '../constants/types';
 
 export function useChat() {
@@ -24,7 +25,7 @@ export function useChat() {
         })),
       );
     } catch (err) {
-      console.error('Failed to load conversations:', err);
+      console.warn('loadConversations:', err);
     }
   }, [wallet.address]);
 
@@ -42,24 +43,24 @@ export function useChat() {
             timestamp: m.timestamp as number,
           })),
         );
-      } catch (err) {
-        console.error('Failed to load messages:', err);
+      } catch {
+        // Server may be unavailable — start fresh
+        store.setCurrentConversation(null);
       }
     },
     [wallet.address],
   );
 
   const sendMessage = useCallback(
-    async (
-      text: string,
-      options?: {
-        txSignature?: string;
-        invoiceId?: string;
-        currency?: string;
-        payAmount?: number;
-      },
-    ) => {
+    async (text: string) => {
       if (!wallet.address) return;
+
+      // Use free message if available
+      const currentFree = useWalletStore.getState().freeMessages;
+      if (currentFree > 0) {
+        wallet.useFreeMessage();
+      }
+      // If no free messages, caller is responsible for payment before calling sendMessage
 
       const userMsg: ChatMessage = {
         id: `user_${Date.now()}`,
@@ -83,28 +84,32 @@ export function useChat() {
 
       try {
         // Save user message
-        const saveResult = await api.saveMessage({
-          wallet: wallet.address,
-          conversationId: store.currentConversationId ?? undefined,
-          role: 'user',
-          content: text,
-          title: text.slice(0, 50),
-        });
+        try {
+          const saveResult = await api.saveMessage({
+            wallet: wallet.address,
+            conversationId: store.currentConversationId ?? undefined,
+            role: 'user',
+            content: text,
+            title: text.slice(0, 50),
+          });
+          if (!store.currentConversationId && saveResult.conv_id) {
+            store.setCurrentConversation(saveResult.conv_id);
+          }
+        } catch {}
 
-        if (!store.currentConversationId && saveResult.conv_id) {
-          store.setCurrentConversation(saveResult.conv_id);
-        }
+        // Build messages array with history for context
+        const history = useChatStore.getState().messages;
+        const chatMessages = history
+          .filter((m) => !m.isStreaming && m.content)
+          .map((m) => ({
+            role: m.role === 'bot' ? 'assistant' : 'user',
+            content: m.content,
+          }));
 
-        // Send chat request
+        // Send chat request to LLM endpoint (non-streaming for Expo Go compatibility)
         const response = await api.sendChatMessage({
-          wallet: wallet.address,
-          message: text,
-          txSignature: options?.txSignature,
-          invoiceId: options?.invoiceId,
-          currency: options?.currency,
-          payAmount: options?.payAmount,
-          sessionId: store.currentConversationId ?? undefined,
-          stream: true,
+          messages: chatMessages,
+          stream: false,
         });
 
         if (!response.ok) {
@@ -112,58 +117,48 @@ export function useChat() {
           throw new Error(errData.error ?? `Request failed: ${response.status}`);
         }
 
-        let fullText = '';
-        let neuralData: NeuralData | undefined;
+        const json = await response.json();
+        const content = json.choices?.[0]?.message?.content ?? '';
+        store.updateLastMessage(content);
 
-        streamControllerRef.current = createChatStream(response, {
-          onToken: (token) => {
-            fullText += token;
-            store.updateLastMessage(fullText);
-          },
-          onNeural: (neural) => {
-            if (neural) {
-              neuralData = neural;
-            }
-          },
-          onRewritten: (text) => {
-            fullText = text;
-            store.updateLastMessage(text);
-          },
-          onDone: (balanceUsd) => {
-            store.setStreaming(false);
-            // Update the last message with final state
-            const msgs = useChatStore.getState().messages;
-            if (msgs.length > 0) {
-              const lastMsg = msgs[msgs.length - 1];
-              const updated = { ...lastMsg, isStreaming: false, neuralData };
-              store.setMessages([...msgs.slice(0, -1), updated]);
-            }
-            if (balanceUsd !== undefined) {
-              wallet.setBalanceUsd(balanceUsd);
-            }
-            // Save bot response
-            if (wallet.address) {
-              api.saveMessage({
-                wallet: wallet.address,
-                conversationId: store.currentConversationId ?? undefined,
-                role: 'bot',
-                content: fullText,
-              }).catch(() => {});
-            }
-          },
-          onError: (error, refunded) => {
-            store.setStreaming(false);
-            store.setError(error);
-            if (refunded) {
-              // Balance was refunded, refresh it
-              if (wallet.address) {
-                api.getWalletBalance(wallet.address)
-                  .then((data) => wallet.setBalanceUsd(data.balance_usd))
-                  .catch(() => {});
-              }
-            }
-          },
-        });
+        // Fetch live neural state to attach to the response
+        let neuralData: NeuralData | undefined;
+        try {
+          const neural = await api.getNeuralStatus();
+          const state = neural.latest_state;
+          if (state) {
+            const channelPairs: number[][] = state.channel_activity ?? [];
+            neuralData = {
+              channels: channelPairs.map((p: number[]) => p[0]),
+              intensities: channelPairs.map((p: number[]) => Math.min(1, (p[1] ?? 0) / 15)),
+              c_score: state.cscore ?? 0,
+              spikes: state.total_spikes ?? 0,
+              active_channels: state.active_channels ?? 0,
+              total_channels: 59,
+              closure: state.closure ?? 0,
+              lzc: state.lzc ?? 0,
+              rho: state.rho ?? 0,
+              machine: 'A',
+            };
+          }
+        } catch {}
+
+        store.setStreaming(false);
+        const msgs = useChatStore.getState().messages;
+        if (msgs.length > 0) {
+          const lastMsg = msgs[msgs.length - 1];
+          store.setMessages([...msgs.slice(0, -1), { ...lastMsg, isStreaming: false, neuralData }]);
+        }
+
+        // Save bot response
+        if (content && wallet.address) {
+          api.saveMessage({
+            wallet: wallet.address,
+            conversationId: store.currentConversationId ?? undefined,
+            role: 'bot',
+            content,
+          }).catch(() => {});
+        }
       } catch (err) {
         store.setStreaming(false);
         store.setError(err instanceof Error ? err.message : 'Failed to send message');

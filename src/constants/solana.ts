@@ -6,7 +6,7 @@ export const TOKEN_PROGRAM_ID = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
 export const ASSOC_TOKEN_PROGRAM_ID = 'ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL';
 export const MEMO_PROGRAM_ID = 'MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr';
 
-export const SOLANA_RPC_ENDPOINT = 'https://biollm.com/api/sol-rpc';
+export const SOLANA_RPC_ENDPOINT = 'https://public.rpc.solanavibestation.com';
 export const SOLANA_CLUSTER = 'mainnet-beta' as const;
 
 export type Currency = 'SOL' | 'USDC' | 'BIOLLM' | 'USD';

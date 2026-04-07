@@ -147,9 +147,8 @@ export async function sendAndConfirmTransaction(
   const rawTx = signedTx.serialize();
   const signature = await connection.sendRawTransaction(rawTx, {
     skipPreflight: false,
-    preflightCommitment: 'confirmed',
+    preflightCommitment: 'processed',
   });
-  await connection.confirmTransaction(signature, 'confirmed');
   return signature;
 }
 
@@ -160,6 +159,21 @@ export async function getSolBalance(walletAddress: string): Promise<number> {
   const pubkey = new PublicKey(walletAddress);
   const lamports = await connection.getBalance(pubkey);
   return lamports / LAMPORTS_PER_SOL;
+}
+
+/**
+ * Get SPL token balance for a wallet.
+ */
+export async function getTokenBalance(walletAddress: string, mintAddress: string): Promise<number> {
+  try {
+    const owner = new PublicKey(walletAddress);
+    const mint = new PublicKey(mintAddress);
+    const ata = getAssociatedTokenAddress(mint, owner);
+    const balance = await connection.getTokenAccountBalance(ata);
+    return balance.value.uiAmount ?? 0;
+  } catch {
+    return 0;
+  }
 }
 
 /**

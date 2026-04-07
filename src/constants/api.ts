@@ -1,4 +1,8 @@
+import Constants from 'expo-constants';
+
 export const API_BASE_URL = 'https://biollm.com';
+export const LLM_BASE_URL = Constants.expoConfig?.extra?.llmBaseUrl ?? 'https://your-llm-endpoint.example.com';
+export const LLM_API_KEY = Constants.expoConfig?.extra?.llmApiKey ?? '';
 export const CHAT_API_URL = `${API_BASE_URL}/api/v1/chat`;
 export const NEURAL_API_URL = `${API_BASE_URL}/api/neural`;
 export const CULTURE_API_URL = `${API_BASE_URL}/api/culture`;

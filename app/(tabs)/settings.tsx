@@ -1,14 +1,47 @@
-import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Switch, Linking } from 'react-native';
+import React, { useState, useCallback } from 'react';
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Switch, Linking, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, spacing, borderRadius, typography } from '../../src/constants/theme';
 import { useSettingsStore } from '../../src/store/settingsStore';
 import { useBiometric } from '../../src/hooks/useBiometric';
+import { useSolanaWallet } from '../../src/hooks/useSolanaWallet';
 
 export default function SettingsScreen() {
   const settings = useSettingsStore();
   const biometric = useBiometric();
+  const wallet = useSolanaWallet();
+  const [seedVisible, setSeedVisible] = useState(false);
+  const [seedPhrase, setSeedPhrase] = useState('');
+
+  const handleViewSeed = useCallback(async () => {
+    try {
+      const phrase = await wallet.exportSeedPhrase();
+      setSeedPhrase(phrase);
+      setSeedVisible(true);
+    } catch (err: any) {
+      Alert.alert('Error', err.message ?? 'Could not retrieve seed phrase');
+    }
+  }, [wallet.exportSeedPhrase]);
+
+  const handleDeleteWallet = useCallback(() => {
+    Alert.alert(
+      'Delete Wallet',
+      'This will permanently remove your wallet. Make sure you have your seed phrase backed up.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            await wallet.deleteWallet();
+            setSeedPhrase('');
+            setSeedVisible(false);
+          },
+        },
+      ],
+    );
+  }, [wallet.deleteWallet]);
 
   return (
     <SafeAreaView style={styles.container}>
@@ -35,6 +68,40 @@ export default function SettingsScreen() {
             />
           </View>
         </View>
+
+        {/* Wallet */}
+        {wallet.hasWallet && (
+          <>
+            <Text style={styles.sectionTitle}>Wallet</Text>
+            <View style={styles.card}>
+              <TouchableOpacity style={styles.linkRow} onPress={handleViewSeed}>
+                <View style={styles.settingLabel}>
+                  <Ionicons name="key-outline" size={22} color={colors.teal} />
+                  <Text style={styles.linkText}>View Seed Phrase</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+              </TouchableOpacity>
+
+              {seedVisible && seedPhrase ? (
+                <View style={styles.seedInline}>
+                  <Text style={styles.seedText}>{seedPhrase}</Text>
+                  <TouchableOpacity onPress={() => { setSeedVisible(false); setSeedPhrase(''); }}>
+                    <Ionicons name="eye-off-outline" size={18} color={colors.textMuted} />
+                  </TouchableOpacity>
+                </View>
+              ) : null}
+
+              <View style={styles.separator} />
+
+              <TouchableOpacity style={styles.linkRow} onPress={handleDeleteWallet}>
+                <View style={styles.settingLabel}>
+                  <Ionicons name="trash-outline" size={22} color={colors.error} />
+                  <Text style={[styles.linkText, { color: colors.error }]}>Delete Wallet</Text>
+                </View>
+              </TouchableOpacity>
+            </View>
+          </>
+        )}
 
         {/* Notifications */}
         <Text style={styles.sectionTitle}>Notifications</Text>
@@ -162,6 +229,20 @@ const styles = StyleSheet.create({
     height: 1,
     backgroundColor: colors.surfaceElevated,
     marginHorizontal: spacing.lg,
+  },
+  seedInline: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.md,
+  },
+  seedText: {
+    flex: 1,
+    color: colors.textSecondary,
+    fontSize: typography.sizes.xs,
+    fontFamily: typography.fontFamily,
+    lineHeight: 16,
   },
   footer: {
     color: colors.textMuted,

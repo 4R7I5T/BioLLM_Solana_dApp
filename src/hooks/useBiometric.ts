@@ -21,9 +21,9 @@ export function useBiometric() {
       if (compatible) {
         const types = await LocalAuthentication.supportedAuthenticationTypesAsync();
         if (types.includes(LocalAuthentication.AuthenticationType.FACIAL_RECOGNITION)) {
-          setBiometricType('Face ID');
+          setBiometricType('Biometric Authentication');
         } else if (types.includes(LocalAuthentication.AuthenticationType.FINGERPRINT)) {
-          setBiometricType('Fingerprint');
+          setBiometricType('Biometric Authentication');
         }
       }
 

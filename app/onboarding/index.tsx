@@ -1,7 +1,9 @@
 import React, { useCallback } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Dimensions } from 'react-native';
+import { View, Text, Image, TouchableOpacity, StyleSheet, Dimensions } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+
+const biollmIcon = require('../../assets/icon.png');
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, spacing, borderRadius, typography } from '../../src/constants/theme';
 import { useSettingsStore } from '../../src/store/settingsStore';
@@ -29,11 +31,7 @@ export default function OnboardingScreen() {
       <View style={styles.content}>
         {/* Logo / Branding */}
         <View style={styles.logoContainer}>
-          <View style={styles.logo}>
-            <View style={styles.neuronDot} />
-            <View style={[styles.neuronDot, styles.neuronDot2]} />
-            <View style={[styles.neuronDot, styles.neuronDot3]} />
-          </View>
+          <Image source={biollmIcon} style={styles.logo} />
           <Text style={styles.title}>BioLLM</Text>
           <Text style={styles.tagline}>biological neurons + AI</Text>
         </View>
@@ -141,38 +139,14 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   logo: {
-    width: 80,
-    height: 80,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  neuronDot: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    backgroundColor: colors.teal,
-    position: 'absolute',
-  },
-  neuronDot2: {
-    left: 20,
-    top: 10,
-    backgroundColor: colors.tealDim,
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-  },
-  neuronDot3: {
-    right: 20,
-    bottom: 10,
-    backgroundColor: colors.tealFaint,
-    width: 10,
-    height: 10,
-    borderRadius: 5,
+    width: 140,
+    height: 140,
+    resizeMode: 'contain',
   },
   title: {
     color: colors.text,
     fontSize: 36,
-    fontFamily: typography.fontFamilyBold ?? 'monospace',
+    fontFamily: 'SpaceGrotesk-Bold',
     letterSpacing: -1,
   },
   tagline: {

@@ -1,27 +1,43 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
 import { colors, spacing, borderRadius, typography } from '../../constants/theme';
 
+const THINKING_PHRASES = [
+  'thinking...',
+  'brewing...',
+  'learning...',
+  'neurons firing...',
+  'processing signals...',
+  'sensing patterns...',
+  'forming connections...',
+  'consulting the culture...',
+];
+
 interface Props {
   visible: boolean;
-  position?: number;
-  surgeMultiplier?: number;
 }
 
-export function QueueOverlay({ visible, position, surgeMultiplier }: Props) {
+export function QueueOverlay({ visible }: Props) {
+  const [phraseIndex, setPhraseIndex] = useState(0);
+
+  useEffect(() => {
+    if (!visible) {
+      setPhraseIndex(0);
+      return;
+    }
+    const interval = setInterval(() => {
+      setPhraseIndex((i) => (i + 1) % THINKING_PHRASES.length);
+    }, 2000);
+    return () => clearInterval(interval);
+  }, [visible]);
+
   if (!visible) return null;
 
   return (
     <View style={styles.overlay}>
       <View style={styles.card}>
         <ActivityIndicator size="small" color={colors.teal} />
-        <Text style={styles.title}>Processing...</Text>
-        {position && position > 0 && (
-          <Text style={styles.subtitle}>Queue position: {position}</Text>
-        )}
-        {surgeMultiplier && surgeMultiplier > 1 && (
-          <Text style={styles.surge}>{surgeMultiplier.toFixed(1)}x surge pricing active</Text>
-        )}
+        <Text style={styles.title}>{THINKING_PHRASES[phraseIndex]}</Text>
       </View>
     </View>
   );
@@ -29,16 +45,15 @@ export function QueueOverlay({ visible, position, surgeMultiplier }: Props) {
 
 const styles = StyleSheet.create({
   overlay: {
-    position: 'absolute',
-    bottom: 80,
-    left: 0,
-    right: 0,
     alignItems: 'center',
+    paddingVertical: spacing.sm,
   },
   card: {
+    flexDirection: 'row',
     backgroundColor: colors.surface,
     borderRadius: borderRadius.md,
-    padding: spacing.lg,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.lg,
     alignItems: 'center',
     gap: spacing.sm,
     borderWidth: 1,
@@ -46,17 +61,7 @@ const styles = StyleSheet.create({
   },
   title: {
     color: colors.text,
-    fontSize: typography.sizes.md,
-    fontFamily: typography.fontFamilyBold,
-  },
-  subtitle: {
-    color: colors.textSecondary,
     fontSize: typography.sizes.sm,
-    fontFamily: typography.fontFamily,
-  },
-  surge: {
-    color: colors.warning,
-    fontSize: typography.sizes.xs,
     fontFamily: typography.fontFamily,
   },
 });
