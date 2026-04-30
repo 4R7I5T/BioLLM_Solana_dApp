@@ -4,7 +4,47 @@ import { useWalletStore } from '../store/walletStore';
 import { api } from '../services/api';
 import { buildPaymentTransaction, sendAndConfirmTransaction } from '../services/solana';
 import { retrieveMnemonic, signTransaction } from '../services/walletKeyService';
-import type { ChatMessage, NeuralData } from '../constants/types';
+import type { BrainSnapshot, ChatMessage, NeuralData } from '../constants/types';
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null;
+
+const asNumber = (value: unknown, fallback = 0) =>
+  typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+
+const parseFraction = (value: unknown): [number, number] => {
+  if (typeof value !== 'string') return [0, 0];
+  const match = value.match(/^(\d+)\s*\/\s*(\d+)$/);
+  if (!match) return [0, 0];
+  return [Number(match[1]), Number(match[2])];
+};
+
+const buildBrainNeuralData = (brain: unknown): NeuralData | undefined => {
+  if (!isRecord(brain)) return undefined;
+
+  const snapshot = brain as BrainSnapshot;
+  const metrics = isRecord(snapshot.consciousness_metrics) ? snapshot.consciousness_metrics : {};
+  const regions = isRecord(snapshot.regions) ? snapshot.regions : {};
+  const regionValues = Object.values(regions);
+  const maxRegionSpikes = Math.max(
+    1,
+    ...regionValues.map((region) => asNumber(region?.spikes)),
+  );
+  const [activeRegions, totalRegions] = parseFraction(snapshot.active_regions);
+
+  return {
+    channels: regionValues.map((_, index) => index),
+    intensities: regionValues.map((region) => asNumber(region?.spikes) / maxRegionSpikes),
+    c_score: asNumber(metrics.cscore),
+    spikes: asNumber(snapshot.total_spikes),
+    active_channels: activeRegions || regionValues.filter((region) => asNumber(region?.spikes) > 0).length,
+    total_channels: totalRegions || regionValues.length || 29,
+    closure: asNumber(metrics.closure),
+    lzc: asNumber(metrics.lzc),
+    rho: asNumber(metrics.criticality),
+    brain: snapshot,
+  };
+};
 
 export function useChat() {
   const store = useChatStore();
@@ -122,26 +162,28 @@ export function useChat() {
         store.updateLastMessage(content);
 
         // Fetch live neural state to attach to the response
-        let neuralData: NeuralData | undefined;
-        try {
-          const neural = await api.getNeuralStatus();
-          const state = neural.latest_state;
-          if (state) {
-            const channelPairs: number[][] = state.channel_activity ?? [];
-            neuralData = {
-              channels: channelPairs.map((p: number[]) => p[0]),
-              intensities: channelPairs.map((p: number[]) => Math.min(1, (p[1] ?? 0) / 15)),
-              c_score: state.cscore ?? 0,
-              spikes: state.total_spikes ?? 0,
-              active_channels: state.active_channels ?? 0,
-              total_channels: 59,
-              closure: state.closure ?? 0,
-              lzc: state.lzc ?? 0,
-              rho: state.rho ?? 0,
-              machine: 'A',
-            };
-          }
-        } catch {}
+        let neuralData: NeuralData | undefined = buildBrainNeuralData(json.brain);
+        if (!neuralData) {
+          try {
+            const neural = await api.getNeuralStatus();
+            const state = neural.latest_state;
+            if (state) {
+              const channelPairs: number[][] = state.channel_activity ?? [];
+              neuralData = {
+                channels: channelPairs.map((p: number[]) => p[0]),
+                intensities: channelPairs.map((p: number[]) => Math.min(1, (p[1] ?? 0) / 15)),
+                c_score: state.cscore ?? 0,
+                spikes: state.total_spikes ?? 0,
+                active_channels: state.active_channels ?? 0,
+                total_channels: 59,
+                closure: state.closure ?? 0,
+                lzc: state.lzc ?? 0,
+                rho: state.rho ?? 0,
+                machine: 'A',
+              };
+            }
+          } catch {}
+        }
 
         store.setStreaming(false);
         const msgs = useChatStore.getState().messages;

@@ -1,0 +1,78 @@
+publisher:
+  name: "BioLLM"
+  website: https://biollm.com
+  email: team@biollm.com
+  support_email: support@biollm.com
+
+app:
+  name: "BioLLM"
+  address: "" # Populated after App NFT mint
+  android_package: com.biollm.app
+  urls:
+    license_url: https://biollm.com/eula
+    copyright_url: https://biollm.com/copyright
+    privacy_policy_url: https://biollm.com/privacy
+    website: https://biollm.com
+  media:
+    - purpose: icon
+      uri: ./media/icon_512.png
+
+release:
+  address: "" # Populated after Release NFT mint
+  media:
+    - purpose: icon
+      uri: ./media/icon_512.png
+    - purpose: banner
+      uri: ./media/banner_1200x600.png
+    - purpose: screenshot
+      uri: ./media/screenshot_chat.png
+    - purpose: screenshot
+      uri: ./media/screenshot_wallet.png
+    - purpose: screenshot
+      uri: ./media/screenshot_neural.png
+    - purpose: screenshot
+      uri: ./media/screenshot_payment.png
+  files:
+    - purpose: install
+      uri: ./files/app-release.apk
+
+catalog:
+  en-US:
+    name: "BioLLM"
+    short_description: "Chat with biological neurons"
+    long_description: |
+      BioLLM connects you to a living neural network — real human cortical neurons
+      cultured on multi-electrode arrays, integrated with AI language models.
+
+      Each conversation passes through a biological neural substrate. You can watch
+      real-time neural activity, consciousness scores, and spike patterns as the
+      culture processes your messages.
+
+      Features:
+      - Chat with a hybrid biological-AI system
+      - Real-time 64-channel neural activity visualization
+      - Consciousness score (C-score) monitoring
+      - Pay per message with SOL, USDC, or $BioLLM tokens
+      - Self-custodial embedded Solana wallet
+      - Biometric-secured seed phrase storage
+      - Multi-currency balance tracking
+    new_in_version: "Initial release — human neurons meet AI on Solana Seeker."
+    saga_features: ""
+
+android_details:
+  locales:
+    - en-US
+
+solana_mobile_dapp_publisher_portal:
+  google_store_package: "" # Not on Google Play
+  testing_instructions: |
+    1. Launch app — onboarding flow starts automatically
+    2. Create a new wallet (generates 12-word seed phrase)
+    3. Confirm seed phrase backup
+    4. Send a small amount of SOL to the displayed wallet address
+    5. Navigate to Chat tab and send a message
+    6. The app will prompt for payment — select SOL, USDC, or $BioLLM
+    7. Approve the transaction (biometric prompt if available)
+    8. Message is sent through the biological neural network
+    9. Watch the neural activity card flip to see real-time MEA data
+    10. Check Wallet tab for balance and transaction history

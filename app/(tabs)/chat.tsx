@@ -131,7 +131,7 @@ export default function ChatListScreen() {
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Chats</Text>
         <View style={styles.headerRight}>
-          <Text style={styles.balance}>${wallet.balanceUsd.toFixed(3)}</Text>
+          <Text style={styles.balance}>{wallet.balanceSol.toFixed(4)} SOL</Text>
         </View>
       </View>
 

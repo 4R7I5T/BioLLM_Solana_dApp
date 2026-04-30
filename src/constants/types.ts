@@ -19,6 +19,42 @@ export interface NeuralData {
   lzc: number;
   rho: number;
   machine?: 'A' | 'B';
+  brain?: BrainSnapshot;
+}
+
+export interface BrainSnapshot {
+  total_neurons?: number;
+  total_synapses?: number;
+  total_spikes?: number;
+  active_regions?: string;
+  dominant_region?: string;
+  timestep?: number;
+  regions?: Record<string, BrainRegionActivity>;
+  consciousness_metrics?: BrainConsciousnessMetrics;
+  modulators?: BrainModulators;
+}
+
+export interface BrainRegionActivity {
+  spikes?: number;
+  neurons?: number;
+  firing_rate?: number;
+}
+
+export interface BrainConsciousnessMetrics {
+  cscore?: number;
+  lzc?: number;
+  criticality?: number;
+  closure?: number;
+  ignition?: number;
+  pred_error?: number;
+  self_model?: number;
+}
+
+export interface BrainModulators {
+  norepinephrine?: number;
+  dopamine?: number;
+  serotonin?: number;
+  acetylcholine?: number;
 }
 
 export interface Conversation {
@@ -88,19 +124,3 @@ export interface SSEEvent {
   error?: string;
   refunded?: boolean;
 }
-
-export interface IAPProduct {
-  productId: string;
-  title: string;
-  price: string;
-  priceAmount: number;
-  credits: number;
-  currency: string;
-}
-
-export const IAP_PRODUCTS = {
-  credits_099: { id: 'com.biollm.credits.099', usd: 0.99, credits: 0.69 },
-  credits_499: { id: 'com.biollm.credits.499', usd: 4.99, credits: 3.49 },
-  credits_999: { id: 'com.biollm.credits.999', usd: 9.99, credits: 6.99 },
-  credits_2499: { id: 'com.biollm.credits.2499', usd: 24.99, credits: 17.49 },
-} as const;

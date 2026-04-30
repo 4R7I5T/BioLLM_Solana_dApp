@@ -7,13 +7,12 @@ interface Props {
   selected: Currency;
   onSelect: (currency: Currency) => void;
   disabled?: boolean;
-  showUsd?: boolean;
 }
 
-const CURRENCIES: Currency[] = ['SOL', 'USDC', 'BIOLLM', 'USD'];
+const CURRENCIES: Currency[] = ['SOL', 'USDC', 'BIOLLM'];
 
-export function CurrencySelector({ selected, onSelect, disabled, showUsd = true }: Props) {
-  const options = showUsd ? CURRENCIES : CURRENCIES.filter((c) => c !== 'USD');
+export function CurrencySelector({ selected, onSelect, disabled }: Props) {
+  const options = CURRENCIES;
 
   return (
     <View style={styles.container}>

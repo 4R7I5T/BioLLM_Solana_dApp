@@ -169,7 +169,7 @@ npm install
 
 # Configure environment
 cp .env.example .env
-# Edit .env with your LLM endpoint and API key
+# Edit .env with your BioLLM API key
 
 # Start on Android
 npx expo start --android
@@ -179,8 +179,8 @@ npx expo start --android
 
 | Variable | Description |
 |----------|-------------|
-| `LLM_BASE_URL` | OpenAI-compatible chat completions endpoint |
-| `LLM_API_KEY` | Bearer token for the LLM API |
+| `EXPO_PUBLIC_BIOLLM_API_URL` | BioLLM API base URL |
+| `EXPO_PUBLIC_BIOLLM_API_KEY` | Bearer token for the BioLLM API |
 
 ---
 

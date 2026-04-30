@@ -1,8 +1,22 @@
 import Constants from 'expo-constants';
 
-export const API_BASE_URL = 'https://biollm.com';
-export const LLM_BASE_URL = Constants.expoConfig?.extra?.llmBaseUrl ?? 'https://your-llm-endpoint.example.com';
-export const LLM_API_KEY = Constants.expoConfig?.extra?.llmApiKey ?? '';
+const DEFAULT_BIOLLM_API_URL = 'https://api.biollm.com';
+const extra = Constants.expoConfig?.extra as
+  | {
+      biollmApiUrl?: string;
+      biollmApiKey?: string;
+      llmBaseUrl?: string;
+      llmApiKey?: string;
+    }
+  | undefined;
+
+const normalizeBaseUrl = (value?: string) => (value || DEFAULT_BIOLLM_API_URL).replace(/\/+$/, '');
+
+export const API_BASE_URL = normalizeBaseUrl(extra?.biollmApiUrl ?? extra?.llmBaseUrl);
+export const BIOLLM_API_URL = API_BASE_URL;
+export const BIOLLM_API_KEY = extra?.biollmApiKey ?? extra?.llmApiKey ?? '';
+export const LLM_BASE_URL = BIOLLM_API_URL;
+export const LLM_API_KEY = BIOLLM_API_KEY;
 export const CHAT_API_URL = `${API_BASE_URL}/api/v1/chat`;
 export const NEURAL_API_URL = `${API_BASE_URL}/api/neural`;
 export const CULTURE_API_URL = `${API_BASE_URL}/api/culture`;

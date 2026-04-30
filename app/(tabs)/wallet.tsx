@@ -61,14 +61,6 @@ export default function WalletScreen() {
           <TouchableOpacity style={styles.outlineBtn} onPress={() => router.push('/wallet/import')}>
             <Text style={styles.outlineBtnText}>Import Existing Wallet</Text>
           </TouchableOpacity>
-          <View style={styles.dividerRow}>
-            <View style={styles.dividerLine} />
-            <Text style={styles.dividerText}>or</Text>
-            <View style={styles.dividerLine} />
-          </View>
-          <TouchableOpacity style={styles.outlineBtn} onPress={() => router.push('/payment/credits')}>
-            <Text style={styles.outlineBtnText}>Buy Credits with Google Pay</Text>
-          </TouchableOpacity>
         </View>
       </SafeAreaView>
     );
@@ -80,7 +72,6 @@ export default function WalletScreen() {
     { key: 'SOL' as const, label: 'SOL', value: wallet.balanceSol.toFixed(4) },
     { key: 'USDC' as const, label: 'USDC', value: wallet.balanceUsdc.toFixed(2) },
     { key: 'BIOLLM' as const, label: '$BioLLM', value: wallet.balanceBiollm.toFixed(0) },
-    { key: 'USD' as const, label: 'USD Credits', value: `$${wallet.balanceUsd.toFixed(2)}` },
   ];
 
   return (
@@ -125,12 +116,6 @@ export default function WalletScreen() {
                 <Ionicons name="arrow-down" size={18} color={activePanel === 'receive' ? colors.bg : colors.teal} />
               </View>
               <Text style={styles.headerActionLabel}>Receive</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.headerActionBtn} onPress={() => router.push('/payment/credits')}>
-              <View style={styles.headerActionIcon}>
-                <Ionicons name="card" size={18} color={colors.teal} />
-              </View>
-              <Text style={styles.headerActionLabel}>Buy</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.headerActionBtn} onPress={wallet.refreshBalance}>
               <View style={styles.headerActionIcon}>
@@ -337,10 +322,6 @@ const styles = StyleSheet.create({
   primaryBtnText: { color: colors.bg, fontSize: typography.sizes.lg, fontFamily: typography.fontFamilyBold },
   outlineBtn: { backgroundColor: colors.surface, borderRadius: borderRadius.md, paddingVertical: spacing.md, width: '100%', alignItems: 'center', borderWidth: 1, borderColor: colors.surfaceElevated },
   outlineBtnText: { color: colors.text, fontSize: typography.sizes.md, fontFamily: typography.fontFamilyBold },
-  dividerRow: { flexDirection: 'row', alignItems: 'center', width: '100%', marginVertical: spacing.sm },
-  dividerLine: { flex: 1, height: 1, backgroundColor: colors.surfaceElevated },
-  dividerText: { color: colors.textMuted, fontSize: typography.sizes.sm, fontFamily: typography.fontFamily, marginHorizontal: spacing.md },
-
   // Header card
   headerCard: { backgroundColor: colors.surface, borderRadius: borderRadius.lg, padding: spacing.xl, marginBottom: spacing.lg },
   headerTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: spacing.xl },

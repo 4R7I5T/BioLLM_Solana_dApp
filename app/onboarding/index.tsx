@@ -51,7 +51,7 @@ export default function OnboardingScreen() {
           <FeatureItem
             icon="shield-checkmark-outline"
             title="Pay Per Chat"
-            description="$0.001 per message — SOL, USDC, $BioLLM, or Apple/Google Pay"
+            description="$0.001 per message — pay with SOL, USDC, or $BioLLM on Solana"
           />
         </View>
 
@@ -71,8 +71,8 @@ export default function OnboardingScreen() {
           </TouchableOpacity>
 
           <TouchableOpacity style={styles.secondaryButton} onPress={handleComplete}>
-            <Ionicons name="card-outline" size={22} color={colors.text} />
-            <Text style={styles.secondaryButtonText}>Continue with Apple / Google Pay</Text>
+            <Ionicons name="chatbubble-outline" size={22} color={colors.text} />
+            <Text style={styles.secondaryButtonText}>Explore with Free Messages</Text>
           </TouchableOpacity>
         </View>
       </View>

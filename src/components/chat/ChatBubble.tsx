@@ -3,7 +3,7 @@ import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator } from 'rea
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { colors, spacing, borderRadius, typography } from '../../constants/theme';
-import type { ChatMessage } from '../../constants/types';
+import type { BrainRegionActivity, ChatMessage, NeuralData } from '../../constants/types';
 import { StreamingText } from './StreamingText';
 
 const THINKING_PHRASES = [
@@ -17,6 +17,66 @@ const THINKING_PHRASES = [
 
 interface Props {
   message: ChatMessage;
+}
+
+const REGION_LABELS: Record<string, string> = {
+  cortex: 'Cortex',
+  thalamus: 'Thalamus',
+  hippocampus: 'Hippocampus',
+  amygdala: 'Amygdala',
+  basal_ganglia: 'Basal Ganglia',
+  cerebellum: 'Cerebellum',
+  locus_coeruleus: 'Locus Coeruleus',
+  vta: 'VTA',
+  raphe: 'Raphe',
+  basal_forebrain: 'Basal Forebrain',
+};
+
+function formatMetric(value: number | undefined, decimals = 3) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return '—';
+  return value.toFixed(decimals);
+}
+
+function formatCompactNumber(value: number | undefined) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return '0';
+  if (Math.abs(value) >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`;
+  if (Math.abs(value) >= 10_000) return `${Math.round(value / 1_000)}k`;
+  if (Math.abs(value) >= 1_000) return `${(value / 1_000).toFixed(1)}k`;
+  return String(Math.round(value));
+}
+
+function formatRegionName(key: string) {
+  if (REGION_LABELS[key]) return REGION_LABELS[key];
+  return key
+    .split('_')
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ');
+}
+
+function clampPercent(value: number | undefined) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return 0;
+  return Math.max(0, Math.min(100, Math.round(value)));
+}
+
+function getRegionRows(data: NeuralData) {
+  const regions = data.brain?.regions;
+  if (regions) {
+    return Object.entries(regions)
+      .map(([key, region]: [string, BrainRegionActivity]) => ({
+        name: formatRegionName(key),
+        count: Math.max(0, Math.round(region.spikes ?? 0)),
+      }))
+      .sort((a, b) => b.count - a.count);
+  }
+
+  return [
+    { name: 'Basal Ganglia', count: Math.max(1, Math.round(data.spikes * 0.5)) },
+    { name: 'Thalamus', count: Math.max(1, Math.round(data.active_channels * 0.8)) },
+    { name: 'Cerebral Cortex', count: Math.max(1, Math.round(data.spikes * 0.3)) },
+    { name: 'Cerebellum', count: Math.max(1, Math.round(data.active_channels * 0.4)) },
+    { name: 'Amygdala', count: Math.max(1, Math.round(data.rho * 30)) },
+    { name: 'Hippocampus', count: Math.max(1, Math.round(data.lzc * 20)) },
+  ].sort((a, b) => b.count - a.count);
 }
 
 export function ChatBubble({ message }: Props) {
@@ -80,50 +140,50 @@ export function ChatBubble({ message }: Props) {
 }
 
 function NeuralCardContent({ data: d, onFlipBack }: { data: NonNullable<ChatMessage['neuralData']>; onFlipBack: () => void }) {
-  const selfModel = Math.min(1, (d.closure + d.lzc) / 1.2);
-  const ignition = Math.min(1, d.c_score * 0.8 + d.rho * 0.5);
-  const criticality = Math.min(1, d.lzc * 0.9 + d.rho * 0.6);
-  const predError = Math.max(0, 1 - d.c_score - d.closure * 0.3);
-  const ne = Math.min(100, Math.round(d.spikes * 0.4 + d.c_score * 20));
-  const da = Math.min(100, Math.round(d.active_channels * 1.5 + d.closure * 30));
-  const sht = Math.min(100, Math.round(d.lzc * 80 + d.rho * 40));
-  const ach = Math.min(100, Math.round(d.c_score * 50 + d.spikes * 0.2));
-  const regions = [
-    { name: 'Basal Ganglia', count: Math.max(1, Math.round(d.spikes * 0.5)) },
-    { name: 'Thalamus', count: Math.max(1, Math.round(d.active_channels * 0.8)) },
-    { name: 'Cerebral Cortex', count: Math.max(1, Math.round(d.spikes * 0.3)) },
-    { name: 'Cerebellum', count: Math.max(1, Math.round(d.active_channels * 0.4)) },
-    { name: 'Amygdala', count: Math.max(1, Math.round(d.rho * 30)) },
-    { name: 'Hippocampus', count: Math.max(1, Math.round(d.lzc * 20)) },
-  ].sort((a, b) => b.count - a.count);
+  const metrics = d.brain?.consciousness_metrics;
+  const modulators = d.brain?.modulators;
+  const cScore = metrics?.cscore ?? d.c_score;
+  const closure = metrics?.closure ?? d.closure;
+  const lzc = metrics?.lzc ?? d.lzc;
+  const selfModel = metrics?.self_model ?? Math.min(1, (d.closure + d.lzc) / 1.2);
+  const ignition = metrics?.ignition ?? Math.min(1, d.c_score * 0.8 + d.rho * 0.5);
+  const criticality = metrics?.criticality ?? Math.min(1, d.lzc * 0.9 + d.rho * 0.6);
+  const predError = metrics?.pred_error ?? Math.max(0, 1 - d.c_score - d.closure * 0.3);
+  const totalSpikes = d.brain?.total_spikes ?? d.spikes;
+  const regionSummary = d.brain?.active_regions ?? `${d.active_channels}/${d.total_channels}`;
+  const ne = clampPercent(modulators?.norepinephrine ?? d.spikes * 0.4 + d.c_score * 20);
+  const da = clampPercent(modulators?.dopamine ?? d.active_channels * 1.5 + d.closure * 30);
+  const sht = clampPercent(modulators?.serotonin ?? d.lzc * 80 + d.rho * 40);
+  const ach = clampPercent(modulators?.acetylcholine ?? d.c_score * 50 + d.spikes * 0.2);
+  const regions = getRegionRows(d);
 
   return (
     <View style={styles.neuralCard}>
       {/* Header */}
       <View style={styles.neuralHeader}>
         <View style={styles.neuralDot} />
-        <Text style={styles.neuralTitle}>Neural Substrate</Text>
-        <Text style={styles.neuralCScore}>{d.c_score.toFixed(3)}</Text>
-        <Text style={styles.neuralHeaderMuted}>{d.spikes} sp</Text>
-        <Text style={styles.neuralHeaderMuted}>{d.active_channels}/{d.total_channels}</Text>
+        <Text style={styles.neuralTitle}>Neuron Culture</Text>
+        <Text style={styles.neuralCScore}>{formatMetric(cScore)}</Text>
+        <Text style={styles.neuralHeaderMuted}>{formatCompactNumber(totalSpikes)} sp</Text>
+        <Text style={styles.neuralHeaderMuted}>{regionSummary}</Text>
       </View>
 
       {/* Consciousness Metrics */}
       <Text style={styles.sectionLabel}>CONSCIOUSNESS METRICS</Text>
       <View style={styles.metricsGrid}>
-        <MetricTile value={d.c_score.toFixed(3)} label="C-SCORE" color={colors.teal} />
-        <MetricTile value={String(d.spikes)} label="SPIKES" />
-        <MetricTile value={`${d.active_channels}/${d.total_channels}`} label="CHANNELS" />
+        <MetricTile value={formatMetric(cScore)} label="C-SCORE" color={colors.teal} />
+        <MetricTile value={formatCompactNumber(totalSpikes)} label="SPIKES" />
+        <MetricTile value={regionSummary} label={d.brain ? 'REGIONS' : 'CHANNELS'} />
       </View>
       <View style={styles.metricsGrid}>
-        <MetricTile value={d.closure.toFixed(3)} label="CLOSURE" />
-        <MetricTile value={d.lzc.toFixed(3)} label="LZC" />
-        <MetricTile value={selfModel.toFixed(3)} label="SELF-MODEL" />
+        <MetricTile value={formatMetric(closure)} label="CLOSURE" />
+        <MetricTile value={formatMetric(lzc)} label="LZC" />
+        <MetricTile value={formatMetric(selfModel)} label="SELF-MODEL" />
       </View>
       <View style={styles.metricsGrid}>
-        <MetricTile value={ignition.toFixed(3)} label="IGNITION" />
-        <MetricTile value={criticality.toFixed(3)} label="CRITICALITY" />
-        <MetricTile value={predError.toFixed(3)} label="PRED. ERROR" />
+        <MetricTile value={formatMetric(ignition)} label="IGNITION" />
+        <MetricTile value={formatMetric(criticality)} label="CRITICALITY" />
+        <MetricTile value={formatMetric(predError)} label="PRED. ERROR" />
       </View>
 
       {/* Neuromodulators */}
@@ -139,7 +199,7 @@ function NeuralCardContent({ data: d, onFlipBack }: { data: NonNullable<ChatMess
         {regions.map((r) => (
           <View key={r.name} style={styles.regionTag}>
             <Text style={styles.regionName}>{r.name}</Text>
-            <Text style={styles.regionCount}>{r.count}</Text>
+            <Text style={styles.regionCount}>{formatCompactNumber(r.count)}</Text>
           </View>
         ))}
       </View>
@@ -171,7 +231,14 @@ function ThinkingIndicator() {
 function MetricTile({ value, label, color }: { value: string; label: string; color?: string }) {
   return (
     <View style={styles.metricTile}>
-      <Text style={[styles.metricValue, color ? { color } : null]}>{value}</Text>
+      <Text
+        style={[styles.metricValue, color ? { color } : null]}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.7}
+      >
+        {value}
+      </Text>
       <Text style={styles.metricLabel}>{label}</Text>
     </View>
   );

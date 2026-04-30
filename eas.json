@@ -27,6 +27,15 @@
       "env": {
         "APP_VARIANT": "production"
       }
+    },
+    "dapp-store": {
+      "android": {
+        "buildType": "apk",
+        "gradleCommand": ":app:assembleRelease"
+      },
+      "env": {
+        "APP_VARIANT": "production"
+      }
     }
   },
   "submit": {

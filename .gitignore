@@ -41,3 +41,10 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Solana dApp Store
+*.apk
+dapp-store/files/*.apk
+dapp-store/publisher-keypair.json
+*.keystore
+!android/app/debug.keystore

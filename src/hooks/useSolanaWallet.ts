@@ -105,8 +105,6 @@ export function useSolanaWallet() {
       } else if (currency === 'BIOLLM') {
         const bal = await getTokenBalance(store.address, BIOLLM_MINT);
         if (bal < 1) throw new Error('Insufficient $BioLLM balance. Send $BioLLM to your wallet to continue.');
-      } else {
-        throw new Error('USD credits do not require on-chain payment');
       }
 
       const invoiceId = `biollm_${Date.now()}`;

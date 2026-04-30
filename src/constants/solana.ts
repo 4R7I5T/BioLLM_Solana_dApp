@@ -9,7 +9,7 @@ export const MEMO_PROGRAM_ID = 'MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr';
 export const SOLANA_RPC_ENDPOINT = 'https://public.rpc.solanavibestation.com';
 export const SOLANA_CLUSTER = 'mainnet-beta' as const;
 
-export type Currency = 'SOL' | 'USDC' | 'BIOLLM' | 'USD';
+export type Currency = 'SOL' | 'USDC' | 'BIOLLM';
 
 export const CURRENCY_DECIMALS: Record<string, number> = {
   SOL: 9,
@@ -21,5 +21,4 @@ export const CURRENCY_LABELS: Record<Currency, string> = {
   SOL: 'SOL',
   USDC: 'USDC',
   BIOLLM: '$BioLLM',
-  USD: 'USD Credits',
 };

@@ -6,7 +6,11 @@
     "start": "expo start",
     "android": "expo run:android",
     "ios": "expo run:ios",
-    "web": "expo start --web"
+    "web": "expo start --web",
+    "build:dapp-store": "eas build --profile dapp-store --platform android",
+    "dapp-store:validate": "npx @solana-mobile/dapp-store-cli validate -k ./dapp-store/publisher-keypair.json -b $ANDROID_HOME/build-tools/35.0.0",
+    "dapp-store:publish": "npx @solana-mobile/dapp-store-cli publish submit -k ./dapp-store/publisher-keypair.json -u https://api.mainnet-beta.solana.com --requestor-is-authorized --complies-with-solana-dapp-store-policies",
+    "generate-keystore": "keytool -genkeypair -v -storetype PKCS12 -keystore android/app/biollm-dapp-store.keystore -alias biollm-dapp-store -keyalg RSA -keysize 2048 -validity 10000"
   },
   "dependencies": {
     "@expo-google-fonts/space-grotesk": "^0.4.1",
